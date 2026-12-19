@@ -706,9 +706,9 @@ function desglose(m){const r={};let x=m||0;r[20000]=Math.floor(x/20000/100)*100;
   [10000,1000,500,100].forEach(d=>{r[d]=Math.floor(x/d);x-=r[d]*d});r.resto=x;return r}
 /* billetes de $20.000: solo los que hay en Ventanilla (hoja Arqueo), en fajos de 100,
    repartidos del premio 1° para abajo; cuando se terminan, se paga con billetes de $10.000 */
-/* billetes de $20.000 disponibles para los premios: los indica el usuario al redondear (no se toman del Arqueo) */
-const v20Usado=()=>A.v20!=null?A.v20:0;
-function desgloses(ps){let disp=Math.floor(v20Usado()/100)*100;
+/* billetes de $20.000 disponibles para los premios: los indica el usuario con 'Indicar/Cambiar' (no se pregunta al redondear ni se toman del Arqueo);
+   sin indicar = los que hagan falta (sin límite) */
+function desgloses(ps){let disp=A.v20!=null?Math.floor(A.v20/100)*100:Infinity;
   return ps.map(p=>{const m=p.r||0,r={};let x=m;
     const fajos=Math.min(Math.floor(x/20000/100),disp/100);r[20000]=fajos*100;disp-=r[20000];x-=r[20000]*20000;
     [10000,1000,500,100].forEach(d=>{r[d]=Math.floor(x/d);x-=r[d]*d});r.resto=x;
@@ -766,7 +766,7 @@ function refreshPrem(){
   $('#tblBill tbody').innerHTML=PDEN.map(d=>`<tr><td class="den">$ ${fmt(d)}</td><td class="num tot">${c.tot[d]?fmt(c.tot[d]):''}</td><td class="num imp">${c.tot[d]?money(c.tot[d]*d):''}</td></tr>`).join('');
   $('#tblBill tfoot').innerHTML=`<tr><td>TOTAL</td><td class="num" colspan="2">${money(c.imp)}</td></tr>`;
   $('#billNota').className='bill-nota'+(c.limitado?' falta':'');
-  $('#billNota').innerHTML=(A.v20!=null?`Disponibles: <b>${fmt(A.v20)}</b> de $ 20.000`:`Billetes de $ 20.000: <b>sin indicar</b>`)
+  $('#billNota').innerHTML=(A.v20!=null?`Disponibles: <b>${fmt(A.v20)}</b> de $ 20.000`:`Billetes de $ 20.000: <b>los que hagan falta</b>`)
     +(c.limitado?' · faltan → $ 10.000':'')
     +` <button type="button" class="link-btn" id="btnV20">${A.v20!=null?'Cambiar':'Indicar'}</button>`;
   actAutoRed();
@@ -1015,14 +1015,13 @@ $('#btnAutoRed').onclick=()=>{
   if(!con.length){toast('Primero cargá los premios originales');return}
   if(!con.every(p=>p.l)){toast('Primero confirmá los originales');return}
   if(con.some(p=>p.r>0)&&!confirm('Ya hay redondeos cargados. ¿Reemplazarlos por el redondeo automático a $ '+fmt(STEP)+'?'))return;
-  pedirV20(()=>{
   const x=redondeoAuto(A.premios,STEP);
   A.premios.forEach((p,i)=>{if(i in x.R)p.r=x.R[i]});
   persist();buildPrem();refreshPrem();updBar();
   if(x.total!==x.meta)toast('Ojo: hay premios menores a $ '+fmt(STEP)+' y el total quedó en $ '+fmt(x.total)+'. Probá con un redondeo más chico.',5000);
-  else toast('Redondeado a $ '+fmt(STEP)+' · total $ '+fmt(x.total))});};
+  else toast('Redondeado a $ '+fmt(STEP)+' · total $ '+fmt(x.total))};
 
-/* pregunta de cuántos billetes de $20.000 hay; al aceptar guarda la cantidad y sigue con 'luego' */
+/* pregunta de cuántos billetes de $20.000 hay (botón Indicar/Cambiar); al aceptar guarda la cantidad y sigue con 'luego' */
 let v20Luego=null;
 function pedirV20(luego){v20Luego=luego;$('#v20In').value=A.v20!=null?fmt(A.v20):'';abrir('v20Modal');setTimeout(()=>{$('#v20In').focus();$('#v20In').select()},30)}
 function aceptarV20(){const t=$('#v20In').value.trim();
